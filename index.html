@@ -1,137 +1,286 @@
 <!DOCTYPE html>
-<html lang="zh">
+<html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>我的 Arbitrum DApp</title>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/5.7.2/ethers.umd.min.js"></script>
+    <title>今日吃什么？</title>
     <style>
-        body { 
-            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; 
-            text-align: center; 
-            padding: 50px; 
-            background-color: #f0f2f5;
+        /* 现代极简风格 CSS */
+        :root {
+            --bg-color: #f9fafb;
+            --card-bg: #ffffff;
+            --text-main: #111827;
+            --text-muted: #6b7280;
+            --primary: #000000;
+            --border: #e5e7eb;
         }
-        .container {
-            background: white;
-            max-width: 500px;
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            max-width: 480px;
             margin: 0 auto;
-            padding: 30px;
-            border-radius: 15px;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            padding: 20px;
         }
-        h1 { color: #333; }
-        button { 
-            background-color: #4CAF50; /* Green */
-            border: none;
-            color: white;
-            padding: 12px 24px;
+
+        h1 {
             text-align: center;
-            text-decoration: none;
-            display: inline-block;
-            font-size: 16px;
-            margin: 10px 5px;
-            cursor: pointer;
-            border-radius: 8px;
-            transition: background 0.3s;
+            font-size: 24px;
+            font-weight: 800;
+            margin-bottom: 24px;
+            letter-spacing: -0.5px;
         }
-        button:hover { background-color: #45a049; }
-        button.connect { background-color: #2196F3; }
-        button.connect:hover { background-color: #0b7dda; }
-        
-        #status { color: #666; margin-bottom: 20px; font-size: 14px; word-break: break-all;}
-        #countDisplay { font-size: 60px; font-weight: bold; color: #2D3748; display: block; margin: 20px 0; }
-        .label { font-size: 14px; color: #888; text-transform: uppercase; letter-spacing: 1px;}
+
+        .card {
+            background: var(--card-bg);
+            padding: 24px;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
+            margin-bottom: 24px;
+        }
+
+        .section-title {
+            font-size: 15px;
+            font-weight: 600;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .tags-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+
+        .tag {
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            user-select: none;
+            border: 1px solid var(--border);
+            background: var(--card-bg);
+            color: var(--text-muted);
+        }
+
+        /* 选中的“想吃”标签状态 */
+        .tag.wanted.active {
+            background: #000000;
+            color: #ffffff;
+            border-color: #000000;
+        }
+
+        /* 选中的“不想吃”标签状态 */
+        .tag.unwanted.active {
+            background: #fee2e2;
+            color: #991b1b;
+            border-color: #f87171;
+            text-decoration: line-through;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 14px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.1s, opacity 0.2s;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn:hover {
+            opacity: 0.9;
+        }
+
+        #results {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .food-item {
+            background: var(--card-bg);
+            padding: 16px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .food-name {
+            font-weight: bold;
+            font-size: 16px;
+        }
+
+        .food-tags-display {
+            font-size: 12px;
+            color: var(--text-muted);
+            background: #f3f4f6;
+            padding: 4px 8px;
+            border-radius: 4px;
+        }
+
+        .empty-state {
+            text-align: center;
+            color: var(--text-muted);
+            padding: 20px;
+            font-size: 14px;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
     </style>
 </head>
 <body>
 
-    <div class="container">
-        <h1>🔢 链上计数器</h1>
-        <p class="label">Contract on Arbitrum Sepolia</p>
-        
-        <div id="status">🔴 未连接钱包</div>
-        
-        <div>
-            <span class="label">当前计数</span>
-            <span id="countDisplay">-</span>
-        </div>
+    <h1>🍽️ 今日吃什么筛选指南</h1>
 
-        <button class="connect" onclick="connectWallet()">1. 连接钱包</button>
-        <button onclick="readCount()">2. 刷新数据</button>
-        <button onclick="incrementCount()">3. 增加计数 (+1)</button>
+    <div class="card">
+        <div class="section-title">✅ 想吃的口味/类型 (可多选)</div>
+        <div class="tags-container" id="wanted-tags"></div>
+
+        <div class="section-title" style="margin-top: 24px;">❌ 绝对不想吃 (避雷)</div>
+        <div class="tags-container" id="unwanted-tags"></div>
+
+        <button class="btn" onclick="filterFoods()">帮我选！</button>
+    </div>
+
+    <div id="results">
+        <div class="empty-state">请点击上方按钮进行筛选~</div>
     </div>
 
     <script>
-        // ==========================================
-        // 这里已经填好了你的合约地址，无需修改
-        // ==========================================
-        const contractAddress = "0x3c6B57b19273A9b4A54b52853470EcEAebC1d433"; 
-        
-        const contractABI = [
-            "function count() view returns (uint256)",
-            "function increment() public",
-            "function getCount() view returns (uint256)"
+        // 你的个人餐饮数据库（可随时自由增删改查）
+        const foods = [
+            { name: "黄焖鸡米饭", tags: ["肉类", "重口", "咸香"] },
+            { name: "牛肉板面", tags: ["面食", "辣味", "重口"] },
+            { name: "轻食鸡腿肉沙拉", tags: ["高蛋白", "清淡", "冷食"] },
+            { name: "杂粮煎饼果子", tags: ["面食", "咸香", "快捷"] },
+            { name: "羊肉汤配烧饼", tags: ["肉类", "热汤", "咸香"] },
+            { name: "清炒西兰花虾仁", tags: ["高蛋白", "清淡", "海鲜"] },
+            { name: "麻辣烫/骨汤捞烫", tags: ["辣味", "热汤", "重口"] },
+            { name: "烤肉拌饭", tags: ["肉类", "甜口", "快捷"] },
+            { name: "鸡胸肉糙米饭", tags: ["高蛋白", "清淡", "快捷"] }
         ];
 
-        let provider;
-        let signer;
-        let contract;
+        // 提取所有不重复的标签
+        const allTags = [...new Set(foods.flatMap(food => food.tags))];
+        
+        let selectedWanted = new Set();
+        let selectedUnwanted = new Set();
 
-        async function connectWallet() {
-            if (typeof window.ethereum !== 'undefined') {
-                try {
-                    await window.ethereum.request({ method: 'eth_requestAccounts' });
-                    
-                    provider = new ethers.providers.Web3Provider(window.ethereum);
-                    signer = provider.getSigner();
-                    contract = new ethers.Contract(contractAddress, contractABI, signer);
+        // 渲染标签
+        function renderTags() {
+            const wantedContainer = document.getElementById('wanted-tags');
+            const unwantedContainer = document.getElementById('unwanted-tags');
 
-                    const network = await provider.getNetwork();
-                    // 421614 是 Arbitrum Sepolia 的链ID
-                    if(network.chainId !== 421614) {
-                        alert("⚠️ 请在 OKX 钱包中切换到 Arbitrum Sepolia 测试网！");
-                        return;
+            allTags.forEach(tag => {
+                // 想吃的标签
+                const wTag = document.createElement('div');
+                wTag.className = 'tag wanted';
+                wTag.innerText = tag;
+                wTag.onclick = () => {
+                    if (selectedWanted.has(tag)) {
+                        selectedWanted.delete(tag);
+                        wTag.classList.remove('active');
+                    } else {
+                        // 如果在不想吃里，先移除
+                        if(selectedUnwanted.has(tag)) {
+                            selectedUnwanted.delete(tag);
+                            document.querySelector(`.tag.unwanted[data-tag="${tag}"]`).classList.remove('active');
+                        }
+                        selectedWanted.add(tag);
+                        wTag.classList.add('active');
                     }
+                };
+                wantedContainer.appendChild(wTag);
 
-                    const address = await signer.getAddress();
-                    document.getElementById("status").innerText = "🟢 已连接: " + address;
-                    readCount(); 
-                } catch (error) {
-                    console.error(error);
-                    alert("连接取消或失败");
+                // 不想吃的标签
+                const uTag = document.createElement('div');
+                uTag.className = 'tag unwanted';
+                uTag.innerText = tag;
+                uTag.dataset.tag = tag;
+                uTag.onclick = () => {
+                    if (selectedUnwanted.has(tag)) {
+                        selectedUnwanted.delete(tag);
+                        uTag.classList.remove('active');
+                    } else {
+                        // 如果在想吃里，先移除
+                        if(selectedWanted.has(tag)) {
+                            selectedWanted.delete(tag);
+                            document.querySelectorAll('.tag.wanted').forEach(el => {
+                                if(el.innerText === tag) el.classList.remove('active');
+                            });
+                        }
+                        selectedUnwanted.add(tag);
+                        uTag.classList.add('active');
+                    }
+                };
+                unwantedContainer.appendChild(uTag);
+            });
+        }
+
+        // 筛选逻辑
+        function filterFoods() {
+            const resultsContainer = document.getElementById('results');
+            resultsContainer.innerHTML = ''; // 清空之前的结果
+
+            const wantedArray = Array.from(selectedWanted);
+            const unwantedArray = Array.from(selectedUnwanted);
+
+            const filteredFoods = foods.filter(food => {
+                // 1. 如果包含任何“不想吃”的标签，直接淘汰
+                const hasUnwanted = food.tags.some(tag => unwantedArray.includes(tag));
+                if (hasUnwanted) return false;
+
+                // 2. 如果选择了“想吃”的标签，必须至少包含其中一个才显示
+                if (wantedArray.length > 0) {
+                    const hasWanted = food.tags.some(tag => wantedArray.includes(tag));
+                    if (!hasWanted) return false;
                 }
-            } else {
-                alert("未检测到钱包，请安装 OKX Wallet！");
+
+                return true;
+            });
+
+            // 渲染结果
+            if (filteredFoods.length === 0) {
+                resultsContainer.innerHTML = '<div class="empty-state">😭 没有符合条件的食物，要不要放宽一点要求？</div>';
+                return;
             }
+
+            // 打乱数组顺序，增加随机感
+            filteredFoods.sort(() => 0.5 - Math.random());
+
+            filteredFoods.forEach(food => {
+                const item = document.createElement('div');
+                item.className = 'food-item';
+                item.innerHTML = `
+                    <div class="food-name">${food.name}</div>
+                    <div class="food-tags-display">${food.tags.join(' / ')}</div>
+                `;
+                resultsContainer.appendChild(item);
+            });
         }
 
-        async function readCount() {
-            if (!contract) return;
-            try {
-                const value = await contract.getCount();
-                document.getElementById("countDisplay").innerText = value.toString();
-            } catch (error) {
-                console.error(error);
-            }
-        }
-
-        async function incrementCount() {
-            if (!contract) return alert("请先连接钱包");
-            try {
-                document.getElementById("status").innerText = "⏳ 等待钱包签名...";
-                const tx = await contract.increment();
-                
-                document.getElementById("status").innerText = "🚀 交易发送中...等待上链";
-                await tx.wait(); // 等待区块确认
-                
-                document.getElementById("status").innerText = "✅ 交易成功！正在刷新...";
-                readCount();
-            } catch (error) {
-                console.error(error);
-                document.getElementById("status").innerText = "❌ 交易失败或已取消";
-            }
-        }
+        // 初始化
+        renderTags();
     </script>
 </body>
 </html>
